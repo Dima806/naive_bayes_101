@@ -25,7 +25,7 @@ log_prob = np.log(counts + 1) - np.log((counts + 1).sum(axis=1, keepdims=True))
 
 The Gaussian version, for continuous features, is just as plain. Instead of word counts it estimates a mean and a variance for each feature inside each class, and that handful of numbers is the whole model. Fit it on two features and you can draw the decision boundary it implies, which is the smooth curve where the two classes become equally probable.
 
-![Gaussian Naive Bayes decision boundary on two features](../outputs/figures/02_gaussian_decision_boundary.png)
+![Gaussian Naive Bayes decision boundary on two features](outputs/figures/02_gaussian_decision_boundary.png)
 
 *The entire trained model is one mean and one variance per feature per class. Source: author.*
 
@@ -37,7 +37,7 @@ The counting approach has a sharp edge. Suppose a word never appeared in the spa
 
 The fix is older than most of the field and takes one line. Add a small count, usually one, to every word before you normalize, so that nothing is ever exactly zero. This is Laplace smoothing, and it is not an optional refinement. Without it the model does not survive contact with real vocabulary, where test emails are full of words some class never happened to see in training. You can watch a smoothed prediction climb back from the brink as you turn the smoothing strength up from almost nothing.
 
-![Posterior probability as smoothing strength increases](../outputs/figures/02_posterior_vs_alpha.png)
+![Posterior probability as smoothing strength increases](outputs/figures/02_posterior_vs_alpha.png)
 
 *At near-zero smoothing the prediction is pinned at an extreme by one unseen word. A little smoothing pulls it back. Source: author.*
 
@@ -49,7 +49,7 @@ Naive Bayes reached **98.6 percent accuracy and trained roughly five times faste
 
 It also hands you something gradient boosting will not: you can read its mind. Because the model is just two frequency tables, the words that push a message toward spam are simply the words whose spam probability most exceeds their ham probability. No explainability library required.
 
-![Words that push a message toward spam](../outputs/figures/03_top_spam_words.png)
+![Words that push a message toward spam](outputs/figures/03_top_spam_words.png)
 
 *The most spam-indicating words, read straight off the counts. Interpretability comes for free. Source: author.*
 
@@ -59,19 +59,19 @@ Now the part that makes this model worth studying. Look at the probabilities it 
 
 On an email the model correctly flags as spam, it does not say "about 80 percent spam." It says 0.9999 spam, and then adds a few more nines. Across the test set, **88 percent of all predictions were made with more than 99 percent confidence.** The model is almost never unsure, which would be reassuring if it were calibrated, and alarming once you realize it is not.
 
-![Distribution of predicted spam probabilities](../outputs/figures/04_probability_histogram.png)
+![Distribution of predicted spam probabilities](outputs/figures/04_probability_histogram.png)
 
 *A calibrated model would spread its probabilities out. Naive Bayes dumps nearly everything at 0 and 1. Source: author.*
 
 You can measure how wrong the numbers are with a calibration curve, which asks a simple question: of the messages the model called "70 percent spam," were about 70 percent of them actually spam? A trustworthy model sits on the diagonal. Naive Bayes bows away from it and clusters in the corners, and its log loss, the metric that punishes confident mistakes, is noticeably worse than logistic regression's even though its accuracy is a touch higher.
 
-![Calibration curve for the spam classifier](../outputs/figures/04_calibration_curve.png)
+![Calibration curve for the spam classifier](outputs/figures/04_calibration_curve.png)
 
 *The diagonal is perfect calibration. Naive Bayes leaves it and piles up at the edges. Source: author.*
 
 The reason is the independence assumption, and you can see it cleanly if you force the worst case. Take a dataset where one feature genuinely decides the class, then paste in exact duplicate copies of that feature. The information has not changed, so the accuracy should not change. But Naive Bayes treats each copy as a fresh, independent vote and counts the same evidence over and over. I added copies one at a time and watched the model's average confidence climb **from 0.80 to 0.99, while its accuracy sat at 0.79 the entire time.**
 
-![Confidence rising with duplicated features while accuracy stays flat](../outputs/figures/04_duplicated_feature.png)
+![Confidence rising with duplicated features while accuracy stays flat](outputs/figures/04_duplicated_feature.png)
 
 *Each duplicate is counted as independent evidence. Confidence inflates. Accuracy does not move. Source: author.*
 
@@ -83,7 +83,7 @@ If the probabilities are junk, when is this a good trade? Two situations stand o
 
 The first is scarce data. A model with almost nothing to estimate cannot overfit the way a flexible model can. I generated data with correlated features, which puts Naive Bayes at a modeling disadvantage, and compared the two models as the training set grew. With only twenty training examples, Naive Bayes led, 0.75 to 0.72. Logistic regression, with more parameters to pin down, needed more data before it found its footing, and it did not pull ahead until around 640 examples. There is a genuine crossover, and below it the simple model is the better bet.
 
-![Accuracy versus training set size for both models](../outputs/figures/05_data_efficiency.png)
+![Accuracy versus training set size for both models](outputs/figures/05_data_efficiency.png)
 
 *Naive Bayes wins when data is scarce. Logistic regression overtakes once it has enough to estimate its weights. Source: author.*
 
@@ -97,7 +97,7 @@ Suppose you are stuck with Naive Bayes for its speed and data efficiency, but yo
 
 Isotonic regression fits a monotonic mapping from the model's raw scores to observed frequencies, learned on a held-out slice of data. Because the mapping only ever increases, it cannot reorder anything, so every decision the model made stays exactly the same. On deliberately correlated data, recalibrating this way cut the log loss **from 2.55 to 0.53, while accuracy stayed pinned at 0.723, unchanged to the digit.** The decisions were already good. Only the probabilities needed fixing, and fixing them left the decisions alone.
 
-![Calibration before and after isotonic recalibration](../outputs/figures/06_recalibration.png)
+![Calibration before and after isotonic recalibration](outputs/figures/06_recalibration.png)
 
 *Recalibration repairs the probabilities and leaves every decision untouched. Source: author.*
 
